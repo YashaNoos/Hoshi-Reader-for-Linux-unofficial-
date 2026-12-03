@@ -2,8 +2,8 @@
 # https://github.com/YashaNoos/Hoshi-Reader-for-Linux-unofficial-
 # Maintainer: YashaNoos (https://github.com/YashaNoos)
 pkgname=hoshi-reader-linux
-pkgver=1.3.0
-pkgrel=2
+pkgver=1.3.2
+pkgrel=1
 pkgdesc='Japanese EPUB reader with pop-up dictionary and Anki mining (unofficial Linux build)'
 arch=('x86_64')
 url='https://github.com/YashaNoos/Hoshi-Reader-for-Linux-unofficial-'
@@ -52,7 +52,7 @@ source=("$pkgname::git+$_upstream_url.git#tag=v$pkgver"
 noextract=('sherpa-onnx-v1.13.8-linux-x64-static-lib.tar.bz2')
 # Refresh the patch sums with `updpkgsums` after changing a patch.
 sha256sums=('SKIP'
-            '56de7e7372d93758db8b537b41a4775fbc40289849fea9ef67eaae439ad65ce0'
+            'd42ae211c6272c80bef84be0be11aa9208d147d9c0e94d69ed4db521f9e1ca39'
             '934ed27d083a90783f638221d95d3f60713372dcd0b8fbebbfe5d18de67dee14'
             'd08649bed893775795ec7cdb699df074d51b37e7b0cb392f5b2eb22933a58910'
             '8dcb418562d79a55b424461605c1ff247f0725edb9655b10da3108843aab4f7f'
