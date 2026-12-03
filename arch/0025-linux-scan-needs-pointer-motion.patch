@@ -1,0 +1,101 @@
+diff --git a/public/popup/popup.html b/public/popup/popup.html
+index 91d6014..5b78e28 100644
+--- a/public/popup/popup.html
++++ b/public/popup/popup.html
+@@ -556,9 +556,26 @@
+         searchTextRedirect(Number(span.dataset.index));
+       }
+ 
++      // When the content scrolls under a still pointer, WebKitGTK sends a synthetic
++      // mousemove whose modifier flags come from the last key event. A modifier's keyup
++      // still carries that modifier on GTK, so after Shift was released, scrolling the
++      // popup looked like a Shift move and looked up the word that landed under the
++      // pointer. A modifier scan therefore needs the pointer to have actually moved.
++      let lastPopupPointer = null;
++      function popupPointerMoved(e) {
++        const moved =
++          !lastPopupPointer || e.screenX !== lastPopupPointer.x || e.screenY !== lastPopupPointer.y;
++        lastPopupPointer = { x: e.screenX, y: e.screenY };
++        return moved;
++      }
++      for (const type of ["wheel", "mousedown", "mouseup"]) {
++        document.addEventListener(type, popupPointerMoved, { capture: true, passive: true });
++      }
++
+       document.addEventListener(
+         "mousemove",
+         (e) => {
++          const moved = popupPointerMoved(e);
+           popupMouseButtons = e.buttons;
+           lastPopupMouse = { x: e.clientX, y: e.clientY, target: e.target };
+           clearTimeout(scanTimer);
+@@ -569,7 +586,7 @@
+             }
+             return;
+           }
+-          scanAt(e.clientX, e.clientY, e.target);
++          if (moved) scanAt(e.clientX, e.clientY, e.target);
+         },
+         true,
+       );
+@@ -620,6 +637,7 @@
+       });
+       document.documentElement.addEventListener("mouseleave", () => {
+         lastPopupMouse = null;
++        lastPopupPointer = null;
+         scannedSearchTextIndex = null;
+       });
+       document.addEventListener(
+diff --git a/src/reader/input.js b/src/reader/input.js
+index 0fef18a..e45ad5e 100644
+--- a/src/reader/input.js
++++ b/src/reader/input.js
+@@ -132,7 +132,21 @@ window.hoshiInput = (function () {
+         }
+     }
+ 
++    // When the page turns or scrolls under a still pointer, WebKitGTK sends a synthetic
++    // mousemove whose modifier flags come from the last key event. A modifier's keyup
++    // still carries that modifier on GTK, so after Shift was released, turning the page
++    // looked like a Shift move and looked up the word that landed under the pointer.
++    // A modifier scan therefore needs the pointer to have actually moved.
++    let lastPointer = null;
++
++    function pointerMoved(e) {
++        const moved = !lastPointer || e.screenX !== lastPointer.x || e.screenY !== lastPointer.y;
++        lastPointer = { x: e.screenX, y: e.screenY };
++        return moved;
++    }
++
+     function onMouseMove(e) {
++        const moved = pointerMoved(e);
+         if (input.trackMouse && e.timeStamp - lastMouseActivity > 2000) {
+             lastMouseActivity = e.timeStamp;
+             post({ hoshi: 'mouse-activity' });
+@@ -146,7 +160,7 @@ window.hoshiInput = (function () {
+         }
+ 
+         if (modifierHeld(e)) {
+-            if (!finishTextAnimation()) {
++            if (moved && !finishTextAnimation()) {
+                 selectText(e.clientX, e.clientY);
+             }
+             return;
+@@ -164,6 +178,7 @@ window.hoshiInput = (function () {
+ 
+     function onMouseLeave() {
+         lastMouse = null;
++        lastPointer = null;
+         document.documentElement.classList.remove('edge');
+         clearTimeout(scanTimer);
+     }
+@@ -427,6 +442,9 @@ window.hoshiInput = (function () {
+ 
+     document.addEventListener('contextmenu', onContextMenu);
+     document.addEventListener('mousemove', onMouseMove, true);
++    for (const type of ['wheel', 'mousedown', 'mouseup']) {
++        document.addEventListener(type, pointerMoved, { capture: true, passive: true });
++    }
+     document.addEventListener('keydown', onScanKeyDown, true);
+     document.addEventListener('mouseup', e => {
+         mouseButtons = e.buttons;
