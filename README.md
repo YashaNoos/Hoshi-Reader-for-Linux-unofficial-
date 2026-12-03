@@ -14,8 +14,8 @@ patches that make it build and run on Linux, plus the packaging to install it.
 
 | | |
 |---|---|
-| **Based on upstream** | v1.3.0 |
-| **Linux build revision** | 1.3.0-2 |
+| **Based on upstream** | v1.3.2 |
+| **Linux build revision** | 1.3.2-1 |
 | **Platform** | Linux x86_64 |
 | **Tested on** | Arch Linux, KDE Plasma (Wayland): package and AppImage<br>Ubuntu 26.04.1, GNOME: AppImage |
 | **License** | GPL-3.0-or-later, same as upstream |
@@ -92,7 +92,7 @@ The patches should apply anywhere upstream's
 are met (Rust, Node with pnpm, CMake, a C++23 compiler, WebKitGTK 4.1). The
 [AppImage job](.github/workflows/build-arch.yml) shows the steps on Ubuntu 24.04.
 
-Upstream 1.3.0 needs Rust 1.99 or newer (`rustup update`). The dictionary engine needs
+Upstream 1.3.2 needs Rust 1.99 or newer (`rustup update`). The dictionary engine needs
 GCC 14 or newer: Ubuntu 24.04's default compiler is GCC 13, so install `g++-14` and
 build with `CC=gcc-14 CXX=g++-14`.
 
