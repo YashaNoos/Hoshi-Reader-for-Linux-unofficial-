@@ -1,20 +1,20 @@
 diff --git a/src-tauri/Cargo.lock b/src-tauri/Cargo.lock
-index fc17563..cd08f16 100644
+index 8bd6a92..7346f4b 100644
 --- a/src-tauri/Cargo.lock
 +++ b/src-tauri/Cargo.lock
-@@ -1923,6 +1923,7 @@ dependencies = [
-  "arboard",
+@@ -1957,6 +1957,7 @@ dependencies = [
   "base64 0.23.1",
   "chrono",
+  "discord-rich-presence",
 + "gtk",
   "hoshidicts",
   "image",
   "keyring-core",
 diff --git a/src-tauri/Cargo.toml b/src-tauri/Cargo.toml
-index 19b5a1c..f923001 100644
+index d6760e0..4cae001 100644
 --- a/src-tauri/Cargo.toml
 +++ b/src-tauri/Cargo.toml
-@@ -55,6 +55,8 @@ apple-native-keyring-store = { version = "1", features = ["keychain"] }
+@@ -57,6 +57,8 @@ apple-native-keyring-store = { version = "1", features = ["keychain"] }
  sherpa-onnx = { version = "1.13.8", optional = true }
  zbus-secret-service-keyring-store = { version = "1", features = ["rt-async-io-crypto-rust"] }
  arboard = { version = "3.6", default-features = false, features = ["wayland-data-control"] }
@@ -73,7 +73,7 @@ index 0000000..642ff36
 +    .map_err(|error| error.to_string())
 +}
 diff --git a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
-index 65b45ed..20ac1fb 100644
+index 1d742bb..8a6388f 100644
 --- a/src-tauri/src/lib.rs
 +++ b/src-tauri/src/lib.rs
 @@ -5,6 +5,8 @@ mod anki;
@@ -85,7 +85,7 @@ index 65b45ed..20ac1fb 100644
  mod crash;
  mod css;
  mod dict;
-@@ -155,6 +157,8 @@ pub fn run() {
+@@ -162,6 +164,8 @@ pub fn run() {
              transcriber::sasayaki_clear_transcript,
              transcriber::sasayaki_pause_transcription,
              transcriber::sasayaki_transcribe,
@@ -95,7 +95,7 @@ index 65b45ed..20ac1fb 100644
              media_controls::media_controls_metadata,
              #[cfg(windows)]
 diff --git a/src/App.svelte b/src/App.svelte
-index b616524..8abe446 100644
+index 4a18c14..84921c3 100644
 --- a/src/App.svelte
 +++ b/src/App.svelte
 @@ -44,6 +44,7 @@
@@ -105,8 +105,8 @@ index b616524..8abe446 100644
 +  import { showContextMenu } from "./lib/contextMenu";
    import { shellConfig } from "./lib/shellConfig.svelte";
    import { configureSync, network } from "./lib/syncConfig.svelte";
- 
-@@ -230,7 +231,7 @@
+   import { setPresence } from "./lib/discordPresence";
+@@ -235,7 +236,7 @@
          },
        ],
      });
@@ -115,7 +115,7 @@ index b616524..8abe446 100644
    }
  
    async function showShelfMenu(name: string, e: MouseEvent) {
-@@ -243,7 +244,7 @@
+@@ -248,7 +249,7 @@
          { id: `delete-shelf-${name}`, text: "Delete", action: () => manageShelves?.removeShelf(name) },
        ],
      });
@@ -125,7 +125,7 @@ index b616524..8abe446 100644
  
    function saveSeriesName() {
 diff --git a/src/lib/Bookshelf.svelte b/src/lib/Bookshelf.svelte
-index 6afa4c2..5b0fc85 100644
+index a5af529..5b73847 100644
 --- a/src/lib/Bookshelf.svelte
 +++ b/src/lib/Bookshelf.svelte
 @@ -8,6 +8,7 @@
@@ -136,7 +136,7 @@ index 6afa4c2..5b0fc85 100644
    import { ask, message } from "@tauri-apps/plugin-dialog";
    import {
      Archive,
-@@ -249,7 +250,7 @@
+@@ -300,7 +301,7 @@
  
    async function popupMenu(items: MenuOptions["items"]) {
      const menu = await Menu.new({ items });
@@ -146,7 +146,7 @@ index 6afa4c2..5b0fc85 100644
  
    async function moveTo(ids: string[], name: string | null) {
 diff --git a/src/lib/Popup.svelte b/src/lib/Popup.svelte
-index 18d644a..a773bcc 100644
+index ff2b1da..7a764fe 100644
 --- a/src/lib/Popup.svelte
 +++ b/src/lib/Popup.svelte
 @@ -1,6 +1,7 @@
@@ -157,7 +157,7 @@ index 18d644a..a773bcc 100644
    import { Pause, Play, RotateCcw, StepForward } from "@lucide/svelte";
    import type {
      FontInfo,
-@@ -131,7 +132,7 @@
+@@ -132,7 +133,7 @@
      const menu = await Menu.new({ items });
      menuOpen = true;
      try {
@@ -167,7 +167,7 @@ index 18d644a..a773bcc 100644
        menuOpen = false;
      }
 diff --git a/src/lib/Reader.svelte b/src/lib/Reader.svelte
-index 7791b69..e886004 100644
+index bae00b7..31966f7 100644
 --- a/src/lib/Reader.svelte
 +++ b/src/lib/Reader.svelte
 @@ -3,6 +3,7 @@
@@ -178,7 +178,7 @@ index 7791b69..e886004 100644
    import { getCurrentWindow } from "@tauri-apps/api/window";
    import { message, open, save } from "@tauri-apps/plugin-dialog";
    import {
-@@ -1229,7 +1230,7 @@
+@@ -1271,7 +1272,7 @@
          action: () => source.postMessage({ hoshi: "create-highlight", id: crypto.randomUUID().toUpperCase(), color }, "*"),
        })) },
      ] });

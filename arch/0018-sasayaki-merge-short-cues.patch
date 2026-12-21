@@ -1,34 +1,43 @@
 diff --git a/src-tauri/src/aligner.rs b/src-tauri/src/aligner.rs
-index 47289a3..babaa00 100644
+index 015cdd2..584dbd5 100644
 --- a/src-tauri/src/aligner.rs
 +++ b/src-tauri/src/aligner.rs
-@@ -66,7 +66,10 @@ struct Span {
+@@ -69,10 +69,14 @@ struct Span {
      upper: usize,
  }
  
--pub fn align(source: &Source, tokens: &[SasayakiToken]) -> SasayakiMatchData {
 +/// `merge_short`: comma-separated pieces of this many characters or fewer are not cut
 +/// into their own cue (a short opening like だが、 joins the text after it, a short
 +/// ending like 、きっと。 the text before it). 1 (or 0) keeps upstream's cutting.
-+pub fn align(source: &Source, tokens: &[SasayakiToken], merge_short: usize) -> SasayakiMatchData {
+ pub fn align(
+     source: &Source,
+     tokens: &[SasayakiToken],
+     sounds: &[Range<f64>],
++    merge_short: usize,
+ ) -> SasayakiMatchData {
      let book: Vec<char> = source
          .text
-         .iter()
-@@ -95,7 +98,7 @@ pub fn align(source: &Source, tokens: &[SasayakiToken]) -> SasayakiMatchData {
+@@ -102,7 +106,7 @@ pub fn align(
          }
      }
  
--    cut(source, &times)
-+    cut(source, &times, merge_short)
+-    cut(source, &times, sounds)
++    cut(source, &times, sounds, merge_short)
  }
  
  fn normalize(character: char) -> char {
-@@ -293,13 +296,13 @@ fn difference(old: &[char], new: &[char]) -> (Vec<bool>, Vec<bool>) {
+@@ -300,14 +304,19 @@ fn difference(old: &[char], new: &[char]) -> (Vec<bool>, Vec<bool>) {
      (removed, inserted)
  }
  
--fn cut(source: &Source, times: &[Option<Timing>]) -> SasayakiMatchData {
-+fn cut(source: &Source, times: &[Option<Timing>], merge_short: usize) -> SasayakiMatchData {
+-fn cut(source: &Source, times: &[Option<Timing>], sounds: &[Range<f64>]) -> SasayakiMatchData {
++fn cut(
++    source: &Source,
++    times: &[Option<Timing>],
++    sounds: &[Range<f64>],
++    merge_short: usize,
++) -> SasayakiMatchData {
+     let mut comma_cuts = HashSet::new();
      let mut matches: Vec<SasayakiMatch> = Vec::new();
      let mut unmatched = 0;
      for chapter in &source.chapters {
@@ -39,8 +48,8 @@ index 47289a3..babaa00 100644
                  continue;
              }
  
-@@ -337,15 +340,40 @@ fn cut(source: &Source, times: &[Option<Timing>]) -> SasayakiMatchData {
-     }
+@@ -379,15 +388,40 @@ fn last_sound(cue: &SasayakiMatch, sounds: &[Range<f64>]) -> Option<usize> {
+     (sounds[index].end >= start).then_some(index)
  }
  
 -fn is_boundary(source: &Source, chapter: &Chapter, start: usize, index: usize) -> bool {
@@ -84,10 +93,10 @@ index 47289a3..babaa00 100644
  
  fn time(
 diff --git a/src-tauri/src/sasayaki.rs b/src-tauri/src/sasayaki.rs
-index 67a5446..badd4e9 100644
+index 14c5d2b..1f9d39b 100644
 --- a/src-tauri/src/sasayaki.rs
 +++ b/src-tauri/src/sasayaki.rs
-@@ -275,7 +275,7 @@ pub fn build_source(app: &AppHandle, id: &str) -> Result<Source, String> {
+@@ -277,7 +277,7 @@ pub fn build_source(app: &AppHandle, id: &str) -> Result<Source, String> {
      Ok(source)
  }
  
@@ -96,7 +105,7 @@ index 67a5446..badd4e9 100644
      let mut candidates = Vec::new();
      for cue in cues.iter().take(15) {
          if cue.text.starts_with('＊') {
-@@ -360,12 +360,83 @@ fn match_cues(source: Source, cues: &[SasayakiCue]) -> SasayakiMatchData {
+@@ -363,12 +363,84 @@ fn match_cues(source: Source, cues: &[SasayakiCue]) -> SasayakiMatchData {
      }
  
      SasayakiMatchData {
@@ -139,6 +148,7 @@ index 67a5446..badd4e9 100644
 +        chapter_index: first.chapter_index,
 +        start: first.start,
 +        length: first.length + second.length,
++        times: None, // subtitle cues have no character times
 +    };
 +
 +    // Short endings join the cue before them.
@@ -181,7 +191,7 @@ index 67a5446..badd4e9 100644
  pub fn load_match(app: &AppHandle, id: &str) -> Option<SasayakiMatchData> {
      library::read_book_json(app, id, MATCH_FILE)
  }
-@@ -403,10 +474,11 @@ pub fn sasayaki_match(
+@@ -408,10 +480,11 @@ pub fn sasayaki_match(
      app: AppHandle,
      id: String,
      path: String,
@@ -194,7 +204,7 @@ index 67a5446..badd4e9 100644
      let dir = library::book_dir(&app, &id).ok_or_else(|| format!("Book {id} was not found"))?;
      let folder = library::load_metadata_at(&dir).unwrap().folder;
      crate::sync::storage::shared()
-@@ -817,3 +889,40 @@ fn encode_opus(samples: &[i16], rate: u32, channels: usize) -> Option<Vec<u8>> {
+@@ -833,3 +906,41 @@ fn encode_opus(samples: &[i16], rate: u32, channels: usize) -> Option<Vec<u8>> {
      }
      Some(writer.into_inner())
  }
@@ -213,6 +223,7 @@ index 67a5446..badd4e9 100644
 +            chapter_index: 0,
 +            start,
 +            length,
++            times: None,
 +        }
 +    }
 +
@@ -236,10 +247,10 @@ index 67a5446..badd4e9 100644
 +    }
 +}
 diff --git a/src-tauri/src/transcriber.rs b/src-tauri/src/transcriber.rs
-index 0f6eb86..8a69a62 100644
+index 5cb9efc..9d35828 100644
 --- a/src-tauri/src/transcriber.rs
 +++ b/src-tauri/src/transcriber.rs
-@@ -104,6 +104,7 @@ pub async fn sasayaki_transcribe(
+@@ -105,6 +105,7 @@ pub async fn sasayaki_transcribe(
      id: String,
      path: String,
      performance: i32,
@@ -247,22 +258,36 @@ index 0f6eb86..8a69a62 100644
      on_progress: Channel<Progress>,
  ) -> Result<(), String> {
      let cancel = CancellationToken::new();
-@@ -190,7 +191,9 @@ pub async fn sasayaki_transcribe(
+@@ -211,6 +212,7 @@ pub async fn sasayaki_transcribe(
      progress(Progress::Aligning);
      let book = app.clone();
-     let result = tauri::async_runtime::spawn_blocking(move || {
--        sasayaki::build_source(&book, &id).map(|source| aligner::align(&source, &transcript.tokens))
-+        sasayaki::build_source(&book, &id).map(|source| {
-+            aligner::align(&source, &transcript.tokens, merge_short_cues.unwrap_or(1))
-+        })
-     })
-     .await
-     .unwrap()?;
+     let measuring = cancel.clone();
++    let merge_short = merge_short_cues.unwrap_or(1);
+     let (source, transcript, mut tokens, mut result) =
+         tauri::async_runtime::spawn_blocking(move || {
+             let source = sasayaki::build_source(&book, &id)?;
+@@ -224,6 +226,7 @@ pub async fn sasayaki_transcribe(
+                 &source,
+                 &tokens,
+                 transcript.sounds.as_deref().unwrap_or_default(),
++                merge_short,
+             );
+             Ok::<_, String>((source, transcript, tokens, result))
+         })
+@@ -283,7 +286,7 @@ pub async fn sasayaki_transcribe(
+             let sounds = transcript.sounds.as_deref().unwrap_or_default();
+             if transcript.rechecks().next().is_some() {
+                 transcript.apply_rechecks(&mut tokens);
+-                result = aligner::align(&source, &tokens, sounds);
++                result = aligner::align(&source, &tokens, sounds, merge_short);
+             }
+             aligner::fill_gaps(&mut result, &source, &tokens, sounds);
+             result
 diff --git a/src/lib/MatchDialog.svelte b/src/lib/MatchDialog.svelte
-index 50c8f3e..0dbe8c8 100644
+index aab3350..47ac19f 100644
 --- a/src/lib/MatchDialog.svelte
 +++ b/src/lib/MatchDialog.svelte
-@@ -67,6 +67,21 @@
+@@ -68,6 +68,21 @@
      else subtitleFile = result;
    }
  
@@ -284,7 +309,7 @@ index 50c8f3e..0dbe8c8 100644
    async function start() {
      isMatching = true;
      matchError = "";
-@@ -77,9 +92,10 @@
+@@ -78,9 +93,10 @@
            id: bookId,
            path: file,
            performance: sasayakiConfig.sasayakiTranscriptionPerformance,
@@ -296,7 +321,7 @@ index 50c8f3e..0dbe8c8 100644
        onMatched();
      } catch (e) {
        matchError = String(e);
-@@ -183,6 +199,34 @@
+@@ -186,6 +202,34 @@
          </div>
        {/if}
  

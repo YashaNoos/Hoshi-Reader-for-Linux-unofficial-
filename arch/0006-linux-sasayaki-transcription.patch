@@ -1,5 +1,5 @@
 diff --git a/src-tauri/Cargo.lock b/src-tauri/Cargo.lock
-index c0207f1..fc17563 100644
+index a4c26a8..8bd6a92 100644
 --- a/src-tauri/Cargo.lock
 +++ b/src-tauri/Cargo.lock
 @@ -8,13 +8,24 @@ version = "2.0.1"
@@ -111,7 +111,7 @@ index c0207f1..fc17563 100644
   "shlex",
  ]
  
-@@ -599,6 +656,16 @@ dependencies = [
+@@ -610,6 +667,16 @@ dependencies = [
   "windows-link",
  ]
  
@@ -128,7 +128,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "cipher"
  version = "0.5.2"
-@@ -606,7 +673,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -617,7 +684,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "e8cf2a2c93cd704877c0858356ed03480ff301ee950b43f1cbe4573b088bfa6c"
  dependencies = [
   "crypto-common 0.2.2",
@@ -137,7 +137,7 @@ index c0207f1..fc17563 100644
  ]
  
  [[package]]
-@@ -658,6 +725,12 @@ version = "0.10.3"
+@@ -669,6 +736,12 @@ version = "0.10.3"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
  
@@ -150,7 +150,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "constant_time_eq"
  version = "0.6.1"
-@@ -747,6 +820,21 @@ dependencies = [
+@@ -758,6 +831,21 @@ dependencies = [
   "libc",
  ]
  
@@ -172,7 +172,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "crc32fast"
  version = "1.5.5"
-@@ -886,6 +974,12 @@ dependencies = [
+@@ -903,6 +991,12 @@ dependencies = [
   "windows-sys 0.61.2",
  ]
  
@@ -185,7 +185,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "deranged"
  version = "0.5.9"
-@@ -895,6 +989,17 @@ dependencies = [
+@@ -912,6 +1006,17 @@ dependencies = [
   "serde_core",
  ]
  
@@ -203,7 +203,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "derive_more"
  version = "2.1.1"
-@@ -924,6 +1029,7 @@ checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
+@@ -941,6 +1046,7 @@ checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
  dependencies = [
   "block-buffer 0.10.4",
   "crypto-common 0.1.7",
@@ -211,25 +211,7 @@ index c0207f1..fc17563 100644
  ]
  
  [[package]]
-@@ -1539,6 +1645,17 @@ dependencies = [
-  "windows-link",
- ]
- 
-+[[package]]
-+name = "getrandom"
-+version = "0.2.17"
-+source = "registry+https://github.com/rust-lang/crates.io-index"
-+checksum = "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
-+dependencies = [
-+ "cfg-if",
-+ "libc",
-+ "wasi",
-+]
-+
- [[package]]
- name = "getrandom"
- version = "0.3.4"
-@@ -1546,9 +1663,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -1589,9 +1695,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd"
  dependencies = [
   "cfg-if",
@@ -241,7 +223,7 @@ index c0207f1..fc17563 100644
  ]
  
  [[package]]
-@@ -1775,7 +1894,16 @@ version = "0.13.0"
+@@ -1819,7 +1927,16 @@ version = "0.13.0"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "4aaa26c720c68b866f2c96ef5c1264b3e6f473fe5d4ce61cd44bbe913e553018"
  dependencies = [
@@ -259,7 +241,7 @@ index c0207f1..fc17563 100644
  ]
  
  [[package]]
-@@ -1811,8 +1939,9 @@ dependencies = [
+@@ -1856,8 +1973,9 @@ dependencies = [
   "rusqlite",
   "serde",
   "serde_json",
@@ -270,7 +252,7 @@ index c0207f1..fc17563 100644
   "symphonia",
   "tauri",
   "tauri-build",
-@@ -1829,7 +1958,7 @@ dependencies = [
+@@ -1875,7 +1993,7 @@ dependencies = [
   "windows-native-keyring-store",
   "windows-sys 0.61.2",
   "zbus-secret-service-keyring-store",
@@ -279,7 +261,7 @@ index c0207f1..fc17563 100644
  ]
  
  [[package]]
-@@ -2156,6 +2285,15 @@ dependencies = [
+@@ -2202,6 +2320,15 @@ dependencies = [
   "cfb",
  ]
  
@@ -295,7 +277,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "inout"
  version = "0.2.6"
-@@ -2316,6 +2454,16 @@ dependencies = [
+@@ -2362,6 +2489,16 @@ dependencies = [
   "syn 2.0.119",
  ]
  
@@ -312,7 +294,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "js-sys"
  version = "0.3.107"
-@@ -2480,6 +2628,27 @@ version = "0.4.35"
+@@ -2526,6 +2663,27 @@ version = "0.4.35"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
  
@@ -340,7 +322,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "markup5ever"
  version = "0.39.0"
-@@ -3179,6 +3348,16 @@ dependencies = [
+@@ -3225,6 +3383,16 @@ dependencies = [
   "windows-link",
  ]
  
@@ -357,7 +339,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "percent-encoding"
  version = "2.3.2"
-@@ -3533,7 +3712,7 @@ dependencies = [
+@@ -3596,7 +3764,7 @@ dependencies = [
   "percent-encoding",
   "quick-xml 0.42.0",
   "thiserror 2.0.21",
@@ -366,7 +348,7 @@ index c0207f1..fc17563 100644
  ]
  
  [[package]]
-@@ -3678,6 +3857,20 @@ dependencies = [
+@@ -3741,6 +3909,20 @@ dependencies = [
   "windows-sys 0.61.2",
  ]
  
@@ -387,7 +369,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "rsqlite-vfs"
  version = "0.2.0"
-@@ -3760,6 +3953,21 @@ dependencies = [
+@@ -3823,6 +4005,21 @@ dependencies = [
   "windows-sys 0.61.2",
  ]
  
@@ -409,7 +391,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "rustls-pki-types"
  version = "1.15.1"
-@@ -3769,6 +3977,17 @@ dependencies = [
+@@ -3832,6 +4029,17 @@ dependencies = [
   "zeroize",
  ]
  
@@ -427,7 +409,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "rustversion"
  version = "1.0.23"
-@@ -3862,7 +4081,7 @@ version = "5.2.0"
+@@ -3925,7 +4133,7 @@ version = "5.2.0"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "5107b24b91445dd2aa449a258a1807b63240942157292354dc5bfdbeb8bc6db8"
  dependencies = [
@@ -436,7 +418,7 @@ index c0207f1..fc17563 100644
   "cbc",
   "futures-util",
   "getrandom 0.4.3",
-@@ -4124,6 +4343,17 @@ dependencies = [
+@@ -4187,6 +4395,17 @@ dependencies = [
   "stable_deref_trait",
  ]
  
@@ -454,7 +436,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "sha1"
  version = "0.11.0"
-@@ -4157,6 +4387,29 @@ dependencies = [
+@@ -4220,6 +4439,29 @@ dependencies = [
   "digest 0.11.3",
  ]
  
@@ -484,7 +466,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "shlex"
  version = "2.0.1"
-@@ -4343,6 +4596,12 @@ version = "0.11.1"
+@@ -4406,6 +4648,12 @@ version = "0.11.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
  
@@ -497,7 +479,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "swift-rs"
  version = "1.0.9"
-@@ -4862,7 +5121,7 @@ dependencies = [
+@@ -4925,7 +5173,7 @@ dependencies = [
   "tokio",
   "url",
   "windows-sys 0.61.2",
@@ -506,7 +488,16 @@ index c0207f1..fc17563 100644
  ]
  
  [[package]]
-@@ -5407,6 +5666,28 @@ version = "1.13.3"
+@@ -5432,7 +5680,7 @@ dependencies = [
+  "httparse",
+  "log",
+  "rand",
+- "sha1",
++ "sha1 0.11.0",
+  "thiserror 2.0.21",
+ ]
+ 
+@@ -5486,6 +5734,28 @@ version = "1.13.3"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8"
  
@@ -535,7 +526,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "url"
  version = "2.5.8"
-@@ -5774,6 +6055,24 @@ dependencies = [
+@@ -5862,6 +6132,24 @@ dependencies = [
   "system-deps",
  ]
  
@@ -560,7 +551,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "webview2-com"
  version = "0.39.1"
-@@ -5984,7 +6283,16 @@ version = "0.45.0"
+@@ -6072,7 +6360,16 @@ version = "0.45.0"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "75283be5efb2831d37ea142365f009c02ec203cd29a3ebecbc093d52315b66d0"
  dependencies = [
@@ -578,7 +569,7 @@ index c0207f1..fc17563 100644
  ]
  
  [[package]]
-@@ -6002,13 +6310,29 @@ version = "0.42.2"
+@@ -6090,13 +6387,29 @@ version = "0.42.2"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "8e5180c00cd44c9b1c88adb3693291f1cd93605ded80c250a75d472756b4d071"
  dependencies = [
@@ -615,7 +606,7 @@ index c0207f1..fc17563 100644
  ]
  
  [[package]]
-@@ -6035,42 +6359,90 @@ version = "0.42.2"
+@@ -6123,42 +6436,90 @@ version = "0.42.2"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "597a5118570b68bc08d8d59125332c54f1ba9d9adeedeef5b99b02ba2b0698f8"
  
@@ -706,7 +697,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "winnow"
  version = "0.5.40"
-@@ -6220,6 +6592,15 @@ dependencies = [
+@@ -6308,6 +6669,15 @@ dependencies = [
   "rustix",
  ]
  
@@ -722,7 +713,7 @@ index c0207f1..fc17563 100644
  [[package]]
  name = "yoke"
  version = "0.8.4"
-@@ -6398,13 +6779,41 @@ dependencies = [
+@@ -6486,13 +6856,41 @@ dependencies = [
   "syn 3.0.10",
  ]
  
@@ -765,7 +756,7 @@ index c0207f1..fc17563 100644
   "crc32fast",
   "flate2",
   "getrandom 0.4.3",
-@@ -6442,6 +6851,34 @@ dependencies = [
+@@ -6530,6 +6928,34 @@ dependencies = [
   "simd-adler32",
  ]
  
@@ -801,10 +792,10 @@ index c0207f1..fc17563 100644
  name = "zune-core"
  version = "0.5.3"
 diff --git a/src-tauri/Cargo.toml b/src-tauri/Cargo.toml
-index 4e2e8d7..19b5a1c 100644
+index 6ebe5b9..d6760e0 100644
 --- a/src-tauri/Cargo.toml
 +++ b/src-tauri/Cargo.toml
-@@ -51,6 +51,8 @@ objc2 = "0.6"
+@@ -53,6 +53,8 @@ objc2 = "0.6"
  apple-native-keyring-store = { version = "1", features = ["keychain"] }
  
  [target.'cfg(target_os = "linux")'.dependencies]
@@ -813,7 +804,7 @@ index 4e2e8d7..19b5a1c 100644
  zbus-secret-service-keyring-store = { version = "1", features = ["rt-async-io-crypto-rust"] }
  arboard = { version = "3.6", default-features = false, features = ["wayland-data-control"] }
  symphonia = { version = "0.5", default-features = false, features = ["aac", "alac", "flac", "isomp4", "mkv", "mp3", "ogg", "pcm", "vorbis", "wav"] }
-@@ -77,6 +79,11 @@ windows = { version = "0.62", features = [
+@@ -80,6 +82,11 @@ windows = { version = "0.62", features = [
  windows-native-keyring-store = "1"
  libloading = "0.9"
  
@@ -826,10 +817,10 @@ index 4e2e8d7..19b5a1c 100644
  opt-level = 2
  
 diff --git a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
-index 291d069..65b45ed 100644
+index d755c65..1d742bb 100644
 --- a/src-tauri/src/lib.rs
 +++ b/src-tauri/src/lib.rs
-@@ -24,6 +24,8 @@ mod search;
+@@ -26,6 +26,8 @@ mod search;
  mod statistics;
  mod sync;
  mod transcriber;
@@ -838,21 +829,8 @@ index 291d069..65b45ed 100644
  mod ttu_statistics;
  mod updater;
  mod wheel;
-diff --git a/src-tauri/src/sasayaki.rs b/src-tauri/src/sasayaki.rs
-index 3e0ff2e..67a5446 100644
---- a/src-tauri/src/sasayaki.rs
-+++ b/src-tauri/src/sasayaki.rs
-@@ -38,7 +38,7 @@ pub struct SasayakiMatch {
-     pub length: usize,
- }
- 
--#[derive(Serialize, Deserialize)]
-+#[derive(Serialize, Deserialize, Clone)]
- pub struct SasayakiToken {
-     pub text: String,
-     pub start: f64,
 diff --git a/src-tauri/src/transcriber.rs b/src-tauri/src/transcriber.rs
-index 2d537f5..0f6eb86 100644
+index b1b41b6..5cb9efc 100644
 --- a/src-tauri/src/transcriber.rs
 +++ b/src-tauri/src/transcriber.rs
 @@ -16,6 +16,9 @@ mod backend;
@@ -863,18 +841,18 @@ index 2d537f5..0f6eb86 100644
 +#[path = "transcriber/linux.rs"]
 +mod backend;
  
- const TRANSCRIPT_FILE: &str = "sasayaki_transcript.json";
- 
-@@ -135,6 +138,9 @@ pub async fn sasayaki_transcribe(
+ mod sounds;
+ mod transcript;
+@@ -130,6 +133,9 @@ pub async fn sasayaki_transcribe(
          duration,
          remaining: None,
      });
 +    // Linux: the saved tail lets the resumed transcription drop words it hears again.
 +    #[cfg(target_os = "linux")]
-+    let audio = audio.resuming_after(&transcript.tokens, transcript.through);
++    let audio = audio.resuming_after(&transcript.main_tokens(), transcript.through);
      if !transcript.is_complete() {
          let (sender, mut events) = mpsc::unbounded_channel();
-         backend::start(&app, audio, transcript.through, performance, sender, cancel)?;
+         #[cfg(target_os = "macos")]
 diff --git a/src-tauri/src/transcriber/linux.rs b/src-tauri/src/transcriber/linux.rs
 new file mode 100644
 index 0000000..e07a971

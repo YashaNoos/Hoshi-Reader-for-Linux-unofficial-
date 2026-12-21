@@ -1,0 +1,57 @@
+diff --git a/src/lib/Settings.svelte b/src/lib/Settings.svelte
+index f237d2b..b3a1fed 100644
+--- a/src/lib/Settings.svelte
++++ b/src/lib/Settings.svelte
+@@ -67,6 +67,7 @@
+     saveHotkeyConfig,
+   } from "./hotkeyConfig.svelte";
+   import { Sortable } from "./sortable.svelte";
++  import { isLinux } from "./platform";
+   import { sasayakiConfig, saveSasayakiConfig } from "./sasayakiConfig.svelte";
+   import { discordConfig, saveDiscordConfig } from "./discordConfig.svelte";
+   import { attachPrompt, configureSync, syncConfig, saveSyncConfig, syncProviders } from "./syncConfig.svelte";
+@@ -1229,14 +1230,16 @@
+             max={48}
+             onchange={saveDictConfig}
+           />
+-          <SettingToggle
+-            label="Automatically Switch to Japanese IME"
+-            bind:checked={dictConfig.autoSwitchJapaneseIME}
+-            onchange={() => {
+-              if (dictConfig.autoSwitchJapaneseIME) dictConfig.convertRomajiToKana = false;
+-              saveDictConfig();
+-            }}
+-          />
++          {#if !isLinux}
++            <SettingToggle
++              label="Automatically Switch to Japanese IME"
++              bind:checked={dictConfig.autoSwitchJapaneseIME}
++              onchange={() => {
++                if (dictConfig.autoSwitchJapaneseIME) dictConfig.convertRomajiToKana = false;
++                saveDictConfig();
++              }}
++            />
++          {/if}
+           <SettingToggle
+             label="Convert Romaji to Kana"
+             bind:checked={dictConfig.convertRomajiToKana}
+diff --git a/src/lib/hotkeyConfig.svelte.ts b/src/lib/hotkeyConfig.svelte.ts
+index ebebb4e..28848b6 100644
+--- a/src/lib/hotkeyConfig.svelte.ts
++++ b/src/lib/hotkeyConfig.svelte.ts
+@@ -1,5 +1,5 @@
+ import { persisted } from "./persisted.svelte";
+-import { isMac } from "./platform";
++import { isLinux, isMac } from "./platform";
+ 
+ export type ClickLookup = "off" | "left" | "right" | "middle" | "back" | "forward";
+ 
+@@ -123,7 +123,7 @@ export function hotkeyLabel(key: string): string {
+     return hotkeyLabel(key.slice(0, split)) + " + " + hotkeyLabel(key.slice(split + 1));
+   }
+   if (key === "Alt" && isMac) return "Option";
+-  if (key === "Meta") return isMac ? "Command" : "Windows";
++  if (key === "Meta") return isMac ? "Command" : isLinux ? "Super" : "Windows";
+   if (key === "ArrowUp") return "↑";
+   if (key === "ArrowDown") return "↓";
+   if (key === "") return "None";
