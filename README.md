@@ -171,6 +171,7 @@ Each patch in [`arch/`](arch) is one self-contained change:
 | `0025-linux-scan-needs-pointer-motion` | After a Shift lookup, releasing Shift and then scrolling the pop-up or turning the page no longer looks up the word that lands under the pointer. WebKitGTK sends a mousemove when content moves under a still pointer, and it still reported Shift as held after the key was released. Holding the scan key and moving the pointer works as before. |
 | `0026-linux-font-weights` | The font weight setting (Appearance → Weight, new in upstream 1.3.3) on Linux, for installed and imported fonts. Upstream looks the weights up through macOS and Windows only and does not compile without this; here fontconfig lists them. |
 | `0027-linux-input-settings` | Settings that do not fit Linux: hides "Automatically Switch to Japanese IME", which does nothing on Linux (use your input method, or the new "Convert Romaji to Kana"), and calls the Super key "Super" instead of "Windows" in shortcuts. |
+| `0028-linux-invalid-language-tag` | Home and Statistics open with every system locale. With `C.UTF-8`, or a locale like `sr_RS@latin`, WebKitGTK reports the language as "C" or "sr-RS@latin", which are not valid language tags: Home showed "No Books" and Statistics did not open. |
 
 The compiler flags in the PKGBUILD work around newer GCC versions (15/16) breaking
 upstream's C++ dictionary engine because of missing standard `#include`s.
