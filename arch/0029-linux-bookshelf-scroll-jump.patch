@@ -1,0 +1,23 @@
+diff --git a/src/lib/Bookshelf.svelte b/src/lib/Bookshelf.svelte
+index 5b73847..7570431 100644
+--- a/src/lib/Bookshelf.svelte
++++ b/src/lib/Bookshelf.svelte
+@@ -150,7 +150,17 @@
+   let scrollTop = $state(0);
+ 
+   function trackScroll(node: HTMLElement) {
+-    const update = () => (scrollTop = node.scrollTop);
++    const update = () => {
++      // Books more than a screen away are about to be removed. WebKit loses the scroll
++      // position when one of them still has the focus, as after closing its Rename dialog.
++      const focused = document.activeElement as HTMLElement | null;
++      if (focused && focused !== node && node.contains(focused)) {
++        const view = node.getBoundingClientRect();
++        const { top, bottom } = focused.getBoundingClientRect();
++        if (bottom < view.top - view.height || top > view.bottom + view.height) focused.blur();
++      }
++      scrollTop = node.scrollTop;
++    };
+     update();
+     node.addEventListener("scroll", update);
+     return () => node.removeEventListener("scroll", update);

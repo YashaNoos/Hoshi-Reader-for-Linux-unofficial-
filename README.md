@@ -172,6 +172,7 @@ Each patch in [`arch/`](arch) is one self-contained change:
 | `0026-linux-font-weights` | The font weight setting (Appearance → Weight, new in upstream 1.3.3) on Linux, for installed and imported fonts. Upstream looks the weights up through macOS and Windows only and does not compile without this; here fontconfig lists them. |
 | `0027-linux-input-settings` | Settings that do not fit Linux: hides "Automatically Switch to Japanese IME", which does nothing on Linux (use your input method, or the new "Convert Romaji to Kana"), and calls the Super key "Super" instead of "Windows" in shortcuts. |
 | `0028-linux-invalid-language-tag` | Home and Statistics open with every system locale. With `C.UTF-8`, or a locale like `sr_RS@latin`, WebKitGTK reports the language as "C" or "sr-RS@latin", which are not valid language tags: Home showed "No Books" and Statistics did not open. |
+| `0029-linux-bookshelf-scroll-jump` | Jumping far down the bookshelf (End key) lands in the right place after a right-click action such as Rename. Since upstream 1.3.3 only the books near the visible ones are drawn, and WebKit lost the scroll position when the book that had the focus was removed. |
 
 The compiler flags in the PKGBUILD work around newer GCC versions (15/16) breaking
 upstream's C++ dictionary engine because of missing standard `#include`s.

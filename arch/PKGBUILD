@@ -50,6 +50,7 @@ source=("$pkgname::git+$_upstream_url.git#tag=v$pkgver"
         '0026-linux-font-weights.patch'
         '0027-linux-input-settings.patch'
         '0028-linux-invalid-language-tag.patch'
+        '0029-linux-bookshelf-scroll-jump.patch'
         # prebuilt static library for Sasayaki transcription; the Rust crate links it
         "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-v1.13.8-linux-x64-static-lib.tar.bz2")
 noextract=('sherpa-onnx-v1.13.8-linux-x64-static-lib.tar.bz2')
@@ -82,6 +83,7 @@ sha256sums=('SKIP'
             '5292dfaac443314acf214560d6c7fbe53f1711a2c0ae3a1f3c6b892030c087c5'
             'baa30012f02b29b5eca1a212dffdaa933971c5f482482201620fc0d95c6fe590'
             'a9a94cb6ac3f9b1a5a8a371364566e2dcb95087ff56896130f82eef55e521230'
+            '001206159c9556582acbc2d080721788399282ef0488062be2b2fb480f72ccf5'
             'e1fdc5b67530e15741ef897fa5ffff297056f3bf0c6d829a27af9225a4c4b5a6')
 
 prepare() {
