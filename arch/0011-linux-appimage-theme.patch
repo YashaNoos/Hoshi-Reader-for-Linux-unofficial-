@@ -57,7 +57,7 @@ index 0000000..26b4a0c
 +    DESKTOP_DARK.get().map(|dark| if *dark { "dark" } else { "light" })
 +}
 diff --git a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
-index 20ac1fb..8674820 100644
+index 8a6388f..2059f9d 100644
 --- a/src-tauri/src/lib.rs
 +++ b/src-tauri/src/lib.rs
 @@ -2,6 +2,8 @@ pub type Fallible<T = ()> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
@@ -69,7 +69,7 @@ index 20ac1fb..8674820 100644
  mod backup;
  mod book;
  mod clipboard;
-@@ -40,6 +42,8 @@ use dict::LookupState;
+@@ -42,6 +44,8 @@ use dict::LookupState;
  static EXITING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
  
  pub fn run() {
@@ -78,7 +78,7 @@ index 20ac1fb..8674820 100644
      #[cfg(target_os = "macos")]
      writing_tools::disable();
      #[cfg(target_os = "macos")]
-@@ -159,6 +163,8 @@ pub fn run() {
+@@ -166,6 +170,8 @@ pub fn run() {
              transcriber::sasayaki_transcribe,
              #[cfg(target_os = "linux")]
              context_menu::popup_menu_at_pointer,
@@ -87,17 +87,17 @@ index 20ac1fb..8674820 100644
              #[cfg(windows)]
              media_controls::media_controls_metadata,
              #[cfg(windows)]
-@@ -212,6 +218,8 @@ pub fn run() {
-             updater::install_update
-         ])
+@@ -226,6 +232,8 @@ pub fn run() {
          .setup(|app| {
+             use tauri::Manager;
+             app.manage(hachidori::Hachidori::new(app.handle().clone()));
 +            #[cfg(target_os = "linux")]
 +            appimage_theme::apply();
              #[cfg(windows)]
              media_controls::set_app_id(&app.config().identifier).ok();
              let builder = tauri::WebviewWindowBuilder::from_config(
 diff --git a/src/App.svelte b/src/App.svelte
-index 8abe446..7732708 100644
+index 84921c3..2af9f95 100644
 --- a/src/App.svelte
 +++ b/src/App.svelte
 @@ -6,6 +6,7 @@
@@ -108,7 +108,7 @@ index 8abe446..7732708 100644
    import Bookshelf from "./lib/Bookshelf.svelte";
    import DictionarySearch from "./lib/DictionarySearch.svelte";
    import Statistics from "./lib/Statistics.svelte";
-@@ -120,10 +121,17 @@
+@@ -121,10 +122,17 @@
      if (errors.length) await message(errors.join("\n"), { title: "Error", kind: "error" });
    }
  

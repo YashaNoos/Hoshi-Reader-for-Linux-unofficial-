@@ -14,8 +14,8 @@ patches that make it build and run on Linux, plus the packaging to install it.
 
 | | |
 |---|---|
-| **Based on upstream** | v1.3.2 |
-| **Linux build revision** | 1.3.2-1 |
+| **Based on upstream** | v1.3.3 |
+| **Linux build revision** | 1.3.3-1 |
 | **Platform** | Linux x86_64 |
 | **Tested on** | Arch Linux, KDE Plasma (Wayland): package and AppImage<br>Ubuntu 26.04.1, GNOME: AppImage |
 | **License** | GPL-3.0-or-later, same as upstream |
@@ -92,7 +92,7 @@ The patches should apply anywhere upstream's
 are met (Rust, Node with pnpm, CMake, a C++23 compiler, WebKitGTK 4.1). The
 [AppImage job](.github/workflows/build-arch.yml) shows the steps on Ubuntu 24.04.
 
-Upstream 1.3.2 needs Rust 1.99 or newer (`rustup update`). The dictionary engine needs
+Upstream 1.3.3 needs Rust 1.99 or newer (`rustup update`). The dictionary engine needs
 GCC 14 or newer: Ubuntu 24.04's default compiler is GCC 13, so install `g++-14` and
 build with `CC=gcc-14 CXX=g++-14`.
 
@@ -162,13 +162,17 @@ Each patch in [`arch/`](arch) is one self-contained change:
 | `0016-linux-lookup-highlight-offset` | In vertical text WebKitGTK draws characters about 0.13em below their layout boxes, so highlights looked shifted up. The lookup highlight is moved down onto the characters. |
 | `0017-linux-dark-theme-selected-buttons` | In the dark theme, the selected choice in segmented buttons (Layout/Display/Popup, Paginated/Continuous, …) is shown lighter so it stands out. Upstream only darkens it slightly, which is barely visible on a dark background. |
 | `0018-sasayaki-merge-short-cues` | Sasayaki: new "Merge short cues" setting in Match, for Transcription and Subtitles. The default, ≤ 1 character, cuts cues exactly like upstream. Raised to 2–6, a comma-separated piece that short is not made a cue on its own: a short opening (だが、) joins the text after it, a short ending (、きっと。) the text before it. With subtitles, a cue that short joins the cue next to it when both follow each other in the book within one sentence. Not in upstream. |
-| `0019-sasayaki-parakeet-ja` | Transcription can use NVIDIA's parakeet-tdt_ctc-0.6b-ja model (the default) or ReazonSpeech k2 (Match → Transcription → Model). Parakeet hears names and clauses after pauses that ReazonSpeech dropped, and writes words in kanji like the book (明日, not あした), so far more of the text matches. The audio is given to it in pieces of 15–30 s, since it uses the context; ReazonSpeech keeps the cutting of the other platforms. A saved transcription remembers its model: switching model transcribes the audio again. The model download gives up with an error when no data arrives for 45 s (a frozen connection used to hang matching until the app was restarted), and Pause works while it waits. |
+| `0019-sasayaki-parakeet-ja` | Transcription can use NVIDIA's parakeet-tdt_ctc-0.6b-ja model (the default) or ReazonSpeech k2 (Match → Transcription → Model). Parakeet hears names and clauses after pauses that ReazonSpeech dropped, and writes words in kanji like the book (明日, not あした), so far more of the text matches. The audio is given to it in pieces of 15–30 s, since it uses the context; ReazonSpeech keeps the cutting of the other platforms. A saved transcription remembers its model: switching model transcribes the audio again. Transcriptions saved by builds before 1.3.3 are converted to upstream's new file format instead of being started over. The model download gives up with an error when no data arrives for 45 s (a frozen connection used to hang matching until the app was restarted), and Pause works while it waits. |
 | `0020-sasayaki-aligner-unlikely-matches` | Sasayaki matching: a lone kana that matches between differences is ignored when it cannot belong there. Example: the transcript writes あした for the book's 明日, and its あ was matched to the book's next あ (「あ、明日？」), giving that cue the wrong audio. Not in upstream. |
 | `0021-linux-wheel-whole-pixels` | Text no longer turns blurry on every other mouse-wheel click ([#3](../../issues/3)). On KDE a click reaches WebKitGTK as 1.5 steps, which it multiplies by a step size taken from the window height; at about half of all window heights that gave half-pixel distances (e.g. 139.5 px), so every other click left the text between screen pixels. Each click is now rounded to whole pixels (140, 139, 140, … px), with the same total distance. `HOSHI_WHEEL_SNAP=0` turns it off. |
 | `0022-linux-context-menu-failed-popup` | Fixes the app getting stuck after a right-click menu: the close button and Alt+F4 did nothing and no menu opened anymore, so it had to be killed. The app waits for GTK to report that a menu closed, and GTK sometimes hides a menu without reporting it: on KDE Wayland when KWin closes the menu itself (a click on the title bar while the menu is open, or right-clicking the title bar), and on X11 when another program holds the keyboard or mouse as the menu opens. A menu that is no longer shown now counts as closed. |
-| `0023-linux-close-fallbacks` | Closing the window always ends the app. With a book open, the reader saves your reading session before the window closes; if that page has crashed or hangs, the window now closes after 3 s instead of never. As a last resort, the app exits if it is still running 20 s after you closed the window. |
+| `0023-linux-close-fallbacks` | Closing the window always ends the app. With a book open, the reader saves your reading session before the window closes; if that page has crashed or hangs, the window now closes after 3 s instead of never. As a last resort, the app exits if it is still running 20 s after you closed the window, after writing what was still waiting to be saved. |
 | `0024-linux-clipboard-change-count` | With the clipboard monitor on, a word you type into the dictionary search box stays searched. Before, the copied text came back and was searched again a moment after you pressed Enter. The monitor recognizes a new copy by a number, and that number was rounded on its way through the page, so every check (about three per second) looked like a new copy. |
 | `0025-linux-scan-needs-pointer-motion` | After a Shift lookup, releasing Shift and then scrolling the pop-up or turning the page no longer looks up the word that lands under the pointer. WebKitGTK sends a mousemove when content moves under a still pointer, and it still reported Shift as held after the key was released. Holding the scan key and moving the pointer works as before. |
+| `0026-linux-font-weights` | The font weight setting (Appearance → Weight, new in upstream 1.3.3) on Linux, for installed and imported fonts. Upstream looks the weights up through macOS and Windows only and does not compile without this; here fontconfig lists them. |
+| `0027-linux-input-settings` | Settings that do not fit Linux: hides "Automatically Switch to Japanese IME", which does nothing on Linux (use your input method, or the new "Convert Romaji to Kana"), and calls the Super key "Super" instead of "Windows" in shortcuts. |
+| `0028-linux-invalid-language-tag` | Home and Statistics open with every system locale. With `C.UTF-8`, or a locale like `sr_RS@latin`, WebKitGTK reports the language as "C" or "sr-RS@latin", which are not valid language tags: Home showed "No Books" and Statistics did not open. |
+| `0029-linux-bookshelf-scroll-jump` | Jumping far down the bookshelf (End key) lands in the right place after a right-click action such as Rename. Since upstream 1.3.3 only the books near the visible ones are drawn, and WebKit lost the scroll position when the book that had the focus was removed. |
 
 The compiler flags in the PKGBUILD work around newer GCC versions (15/16) breaking
 upstream's C++ dictionary engine because of missing standard `#include`s.

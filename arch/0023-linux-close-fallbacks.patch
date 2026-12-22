@@ -1,9 +1,9 @@
 diff --git a/src-tauri/src/close_watchdog.rs b/src-tauri/src/close_watchdog.rs
 new file mode 100644
-index 0000000..dc82e29
+index 0000000..95bf712
 --- /dev/null
 +++ b/src-tauri/src/close_watchdog.rs
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,86 @@
 +//! Linux: closing the window always ends the app.
 +//!
 +//! While a book is open, the close button is answered by the page: Reader.svelte's
@@ -16,7 +16,8 @@ index 0000000..dc82e29
 +//!
 +//! - `close_requested`: 3 s after a close request Tauri saw, destroy the window from Rust
 +//!   if the page has not. The normal exit path (Google Drive pause, at most 10 s) follows.
-+//! - `install`: 20 s after GTK got a close request for the window, end the process.
++//! - `install`: 20 s after GTK got a close request for the window, write what is still
++//!   waiting to be saved and end the process.
 +//!   This only fires when everything above failed. Nothing on Linux keeps the app open
 +//!   on purpose after a close request; if that changes, this has to change too.
 +
@@ -30,6 +31,7 @@ index 0000000..dc82e29
 +
 +const DESTROY_AFTER: Duration = Duration::from_secs(3);
 +const EXIT_AFTER: Duration = Duration::from_secs(20);
++const SAVE_WITHIN: Duration = Duration::from_secs(5);
 +
 +pub fn close_requested<R: Runtime>(window: &Window<R>) {
 +    let app = window.app_handle().clone();
@@ -72,6 +74,14 @@ index 0000000..dc82e29
 +            "hoshi: still running {}s after the window was closed; exiting",
 +            EXIT_AFTER.as_secs()
 +        );
++        // Bookmarks, statistics and playback are saved by a background thread: let it finish
++        // what it was given (at most 5 s, in case that thread hangs too).
++        let (done, saved) = std::sync::mpsc::channel();
++        std::thread::spawn(move || {
++            crate::sync::storage::wait_for_writes();
++            done.send(()).ok();
++        });
++        saved.recv_timeout(SAVE_WITHIN).ok();
 +        // _exit, not exit: the main thread may be stuck inside GTK, and exit() would run
 +        // C/C++ static destructors (WebKit, ONNX Runtime) while other threads use them.
 +        unsafe extern "C" {
@@ -81,7 +91,7 @@ index 0000000..dc82e29
 +    });
 +}
 diff --git a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
-index de53c09..f3007c2 100644
+index 48a9804..c449236 100644
 --- a/src-tauri/src/lib.rs
 +++ b/src-tauri/src/lib.rs
 @@ -8,6 +8,8 @@ mod backup;
@@ -93,7 +103,7 @@ index de53c09..f3007c2 100644
  mod context_menu;
  mod crash;
  mod css;
-@@ -235,6 +237,8 @@ pub fn run() {
+@@ -249,6 +251,8 @@ pub fn run() {
              let _window = builder.build()?;
              #[cfg(target_os = "linux")]
              wheel_pixels::install(&_window);
@@ -102,7 +112,7 @@ index de53c09..f3007c2 100644
              #[cfg(windows)]
              media_controls::init(&_window).ok();
  
-@@ -244,6 +248,10 @@ pub fn run() {
+@@ -258,6 +262,10 @@ pub fn run() {
              Ok(())
          })
          .on_window_event(|_window, _event| {

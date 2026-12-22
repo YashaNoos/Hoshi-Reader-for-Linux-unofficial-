@@ -1,0 +1,16 @@
+diff --git a/src/lib/statsModel.svelte.ts b/src/lib/statsModel.svelte.ts
+index 6dd15da..57be746 100644
+--- a/src/lib/statsModel.svelte.ts
++++ b/src/lib/statsModel.svelte.ts
+@@ -5,7 +5,10 @@ import type { BookStatistics, ReadingDay, StatisticsPeriod } from "./types";
+ export const periods: StatisticsPeriod[] = ["Week", "Month", "Year", "All"];
+ 
+ export function firstWeekday(): number {
+-  const locale = new Intl.Locale(navigator.language) as Intl.Locale & {
++  // Not navigator.language: WebKitGTK cuts it out of the locale's name, which gives "C" for
++  // C.UTF-8 and "sr-RS@latin" for sr_RS@latin. Intl.Locale throws on those, and Home and
++  // Statistics stayed empty.
++  const locale = new Intl.Locale(Intl.DateTimeFormat().resolvedOptions().locale) as Intl.Locale & {
+     getWeekInfo?: () => { firstDay: number };
+     weekInfo?: { firstDay: number };
+   };

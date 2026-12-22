@@ -1,0 +1,122 @@
+diff --git a/src-tauri/src/fonts.rs b/src-tauri/src/fonts.rs
+index a69dbd7..600b293 100644
+--- a/src-tauri/src/fonts.rs
++++ b/src-tauri/src/fonts.rs
+@@ -188,3 +188,117 @@ fn weights(name: &str, file: Option<&Path>) -> windows::core::Result<Weights> {
+     }
+     Ok(result)
+ }
++
++/// fontconfig, which WebKitGTK also uses to find the reader's font. WebKitGTK already
++/// links the library, so this adds no dependency.
++#[cfg(target_os = "linux")]
++fn weights(name: &str, file: Option<&Path>) -> Option<Weights> {
++    use std::ffi::{CStr, CString, c_char, c_double, c_int, c_uint, c_void};
++    use std::os::unix::ffi::OsStrExt;
++    use std::ptr::null_mut;
++
++    #[repr(C)]
++    struct FontSet {
++        count: c_int,
++        capacity: c_int,
++        fonts: *mut *mut c_void,
++    }
++    #[link(name = "fontconfig")]
++    unsafe extern "C" {
++        fn FcPatternCreate() -> *mut c_void;
++        fn FcPatternDestroy(pattern: *mut c_void);
++        fn FcPatternAddString(
++            pattern: *mut c_void,
++            object: *const c_char,
++            value: *const c_char,
++        ) -> c_int;
++        fn FcPatternGetString(
++            pattern: *mut c_void,
++            object: *const c_char,
++            index: c_int,
++            value: *mut *mut c_char,
++        ) -> c_int;
++        fn FcPatternGetDouble(
++            pattern: *mut c_void,
++            object: *const c_char,
++            index: c_int,
++            value: *mut c_double,
++        ) -> c_int;
++        fn FcObjectSetCreate() -> *mut c_void;
++        fn FcObjectSetAdd(objects: *mut c_void, object: *const c_char) -> c_int;
++        fn FcObjectSetDestroy(objects: *mut c_void);
++        fn FcFontList(
++            config: *mut c_void,
++            pattern: *mut c_void,
++            objects: *mut c_void,
++        ) -> *mut FontSet;
++        fn FcFontSetCreate() -> *mut FontSet;
++        fn FcFontSetDestroy(set: *mut FontSet);
++        fn FcFreeTypeQueryAll(
++            file: *const c_char,
++            id: c_uint,
++            blanks: *mut c_void,
++            count: *mut c_int,
++            set: *mut FontSet,
++        ) -> c_uint;
++        fn FcWeightToOpenTypeDouble(weight: c_double) -> c_double;
++    }
++    const MATCH: c_int = 0;
++    const ALL_FACES: c_uint = c_uint::MAX;
++
++    let number = |face: *mut c_void, object: &CStr| {
++        let mut value = 0.0;
++        let result = unsafe { FcPatternGetDouble(face, object.as_ptr(), 0, &mut value) };
++        (result == MATCH).then_some(value)
++    };
++    let mut faces = Vec::new();
++    unsafe {
++        let set = if let Some(path) = file {
++            let path = CString::new(path.as_os_str().as_bytes()).ok()?;
++            let set = FcFontSetCreate();
++            FcFreeTypeQueryAll(path.as_ptr(), ALL_FACES, null_mut(), null_mut(), set);
++            set
++        } else {
++            let name = CString::new(name).ok()?;
++            let pattern = FcPatternCreate();
++            FcPatternAddString(pattern, c"family".as_ptr(), name.as_ptr());
++            let objects = FcObjectSetCreate();
++            for object in [c"style", c"weight", c"slant", c"width"] {
++                FcObjectSetAdd(objects, object.as_ptr());
++            }
++            let set = FcFontList(null_mut(), pattern, objects);
++            FcObjectSetDestroy(objects);
++            FcPatternDestroy(pattern);
++            set
++        };
++        if set.is_null() {
++            return None;
++        }
++        for index in 0..(*set).count as usize {
++            let face = *(*set).fonts.add(index);
++            // A variable font is listed once as a whole, with a weight range instead of a
++            // number (skipped here), and once for each of its named styles.
++            let Some(weight) = number(face, c"weight") else {
++                continue;
++            };
++            let weight = FcWeightToOpenTypeDouble(weight).round() as u16;
++            let mut style = null_mut();
++            let style = if FcPatternGetString(face, c"style".as_ptr(), 0, &mut style) == MATCH {
++                CStr::from_ptr(style).to_string_lossy().into_owned()
++            } else {
++                weight.to_string()
++            };
++            let slant = number(face, c"slant").unwrap_or(0.0);
++            let width = number(face, c"width").unwrap_or(100.0);
++            faces.push((slant, (width - 100.0).abs(), weight, style));
++        }
++        FcFontSetDestroy(set);
++    }
++    // Name a weight after its upright, normal-width face: Bold, not Condensed Bold Italic.
++    faces.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
++    let mut result = Weights::new();
++    for (_, _, weight, style) in faces {
++        result.entry(weight).or_insert(style);
++    }
++    Some(result)
++}

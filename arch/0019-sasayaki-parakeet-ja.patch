@@ -1,8 +1,8 @@
 diff --git a/src-tauri/Cargo.toml b/src-tauri/Cargo.toml
-index f923001..ce28ad4 100644
+index 4cae001..8afdd71 100644
 --- a/src-tauri/Cargo.toml
 +++ b/src-tauri/Cargo.toml
-@@ -83,7 +83,7 @@ libloading = "0.9"
+@@ -86,7 +86,7 @@ libloading = "0.9"
  
  [features]
  default = ["transcription"]
@@ -12,34 +12,27 @@ index f923001..ce28ad4 100644
  
  [profile.dev.package."*"]
 diff --git a/src-tauri/src/transcriber.rs b/src-tauri/src/transcriber.rs
-index 8a69a62..d1cceea 100644
+index 9d35828..8c6e16f 100644
 --- a/src-tauri/src/transcriber.rs
 +++ b/src-tauri/src/transcriber.rs
-@@ -27,12 +27,23 @@ struct SasayakiTranscript {
-     through: f64,
-     duration: f64,
-     tokens: Vec<SasayakiToken>,
-+    /// Linux build: the speech model that made it ("parakeet", "reazonspeech").
-+    #[serde(default, skip_serializing_if = "Option::is_none")]
-+    model: Option<String>,
- }
- 
- #[derive(Serialize, Deserialize)]
+@@ -30,6 +30,8 @@ use transcript::{Part, Transcript};
  pub struct TranscriptProgress {
      through: f64,
      duration: f64,
-+    #[serde(default, skip_serializing_if = "Option::is_none")]
++    #[serde(skip_serializing_if = "Option::is_none")]
 +    model: Option<String>,
-+}
-+
-+/// Linux build: a transcript saved without a model was made by ReazonSpeech, the only
-+/// model of earlier builds. Elsewhere no model is sent or saved.
-+fn same_model(saved: Option<&str>, requested: Option<&str>) -> bool {
-+    saved.or(requested.map(|_| "reazonspeech")) == requested
  }
  
- impl SasayakiTranscript {
-@@ -105,8 +116,10 @@ pub async fn sasayaki_transcribe(
+ #[derive(Serialize)]
+@@ -83,6 +85,7 @@ pub fn sasayaki_load_transcript(app: AppHandle, id: String) -> Option<Transcript
+     Some(TranscriptProgress {
+         through: saved.through,
+         duration: saved.duration,
++        model: saved.model,
+     })
+ }
+ 
+@@ -106,8 +109,10 @@ pub async fn sasayaki_transcribe(
      path: String,
      performance: i32,
      merge_short_cues: Option<usize>,
@@ -50,49 +43,26 @@ index 8a69a62..d1cceea 100644
      let cancel = CancellationToken::new();
      {
          let mut running = RUNNING.lock().unwrap();
-@@ -128,11 +141,14 @@ pub async fn sasayaki_transcribe(
+@@ -127,7 +132,7 @@ pub async fn sasayaki_transcribe(
+     sasayaki::save_sasayaki_playback(&playback, &root).ok();
+ 
      let transcript_path = root.join(TRANSCRIPT_FILE);
-     let mut transcript = library::read_json::<SasayakiTranscript>(&transcript_path)
-         .filter(|saved| saved.duration == duration)
-+        .filter(|saved| same_model(saved.model.as_deref(), model.as_deref()))
-         .unwrap_or(SasayakiTranscript {
-             through: 0.0,
-             duration,
-             tokens: Vec::new(),
-+            model: None,
-         });
-+    transcript.model = model.clone();
+-    let mut transcript = Transcript::open(&transcript_path, duration)?;
++    let mut transcript = Transcript::open(&transcript_path, duration, model.as_deref())?;
  
      progress(Progress::Transcribing {
          through: transcript.through,
-@@ -141,7 +157,9 @@ pub async fn sasayaki_transcribe(
+@@ -136,7 +141,9 @@ pub async fn sasayaki_transcribe(
      });
      // Linux: the saved tail lets the resumed transcription drop words it hears again.
      #[cfg(target_os = "linux")]
--    let audio = audio.resuming_after(&transcript.tokens, transcript.through);
+-    let audio = audio.resuming_after(&transcript.main_tokens(), transcript.through);
 +    let audio = audio
-+        .resuming_after(&transcript.tokens, transcript.through)
++        .resuming_after(&transcript.main_tokens(), transcript.through)
 +        .with_model(model.as_deref().unwrap_or_default());
      if !transcript.is_complete() {
          let (sender, mut events) = mpsc::unbounded_channel();
-         backend::start(&app, audio, transcript.through, performance, sender, cancel)?;
-@@ -202,3 +220,16 @@ pub async fn sasayaki_transcribe(
-         .save_sasayaki_match(&result, &folder, &root)
-         .map_err(|error| error.to_string())
- }
-+
-+#[cfg(test)]
-+mod tests {
-+    #[test]
-+    fn transcripts_without_a_model_are_reazonspeech() {
-+        use super::same_model;
-+        assert!(same_model(None, Some("reazonspeech")));
-+        assert!(!same_model(None, Some("parakeet")));
-+        assert!(same_model(Some("parakeet"), Some("parakeet")));
-+        assert!(!same_model(Some("parakeet"), Some("reazonspeech")));
-+        assert!(same_model(None, None));
-+    }
-+}
+         #[cfg(target_os = "macos")]
 diff --git a/src-tauri/src/transcriber/linux.rs b/src-tauri/src/transcriber/linux.rs
 index e07a971..8cbebce 100644
 --- a/src-tauri/src/transcriber/linux.rs
@@ -154,6 +124,166 @@ index e07a971..8cbebce 100644
              &model_dir,
              &audio.path,
              from,
+diff --git a/src-tauri/src/transcriber/transcript.rs b/src-tauri/src/transcriber/transcript.rs
+index 0021d19..f26b585 100644
+--- a/src-tauri/src/transcriber/transcript.rs
++++ b/src-tauri/src/transcriber/transcript.rs
+@@ -12,6 +12,25 @@ use crate::sync::storage::write_atomic;
+ struct Header {
+     version: u32,
+     duration: f64,
++    /// Linux build (0019): the speech model that made it ("parakeet", "reazonspeech").
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    model: Option<String>,
++}
++
++/// The single JSON object saved before upstream 1.3.3. Upstream starts such a transcript
++/// over; on Linux transcribing runs on the CPU and can take hours, so it is kept. (0019)
++#[derive(Deserialize)]
++struct OldTranscript {
++    through: f64,
++    duration: f64,
++    tokens: Vec<SasayakiToken>,
++    model: Option<String>,
++}
++
++/// Linux build (0019): a transcript saved without a model was made by ReazonSpeech, the
++/// only model of the first builds. Elsewhere no model is sent or saved.
++fn same_model(saved: Option<&str>, requested: Option<&str>) -> bool {
++    saved.or(requested.map(|_| "reazonspeech")) == requested
+ }
+ 
+ #[derive(Serialize, Deserialize)]
+@@ -77,20 +96,25 @@ enum Record {
+ pub struct Transcript {
+     pub duration: f64,
+     pub through: f64,
++    pub model: Option<String>,
+     parts: Vec<Part>,
+     pub sounds: Option<Vec<Range<f64>>>,
++    old_format: bool,
+ }
+ 
+ impl Transcript {
+     pub fn load(path: &Path) -> Option<Self> {
+         let data = fs::read(path).ok()?;
+         let mut lines = data.split(|&b| b == b'\n').filter(|l| !l.is_empty());
+-        let header: Header = serde_json::from_slice(lines.next()?).ok()?;
++        let Ok(header) = serde_json::from_slice::<Header>(lines.next()?) else {
++            return Self::from_old_format(&data);
++        };
+         if header.version != 1 {
+             return None;
+         }
+         let mut transcript = Self {
+             duration: header.duration,
++            model: header.model,
+             ..Self::default()
+         };
+         for line in lines {
+@@ -113,19 +137,40 @@ impl Transcript {
+         Some(transcript)
+     }
+ 
+-    pub fn open(path: &Path, duration: f64) -> Result<Self, String> {
+-        if let Some(saved) = Self::load(path).filter(|s| s.duration == duration) {
+-            return Ok(saved);
+-        }
+-        let data = line(&Header {
++    fn from_old_format(data: &[u8]) -> Option<Self> {
++        let old: OldTranscript = serde_json::from_slice(data).ok()?;
++        let mut transcript = Self {
++            duration: old.duration,
++            model: old.model,
++            old_format: true,
++            ..Self::default()
++        };
++        transcript.push(Part::new(0.0, old.through, &old.tokens, false));
++        Some(transcript)
++    }
++
++    pub fn open(path: &Path, duration: f64, model: Option<&str>) -> Result<Self, String> {
++        let usable = |s: &Self| s.duration == duration && same_model(s.model.as_deref(), model);
++        let saved = match Self::load(path).filter(usable) {
++            Some(saved) if !saved.old_format => return Ok(saved),
++            old => old,
++        };
++        let mut transcript = Self {
++            duration,
++            model: model.map(Into::into),
++            ..Self::default()
++        };
++        let mut data = line(&Header {
+             version: 1,
+             duration,
++            model: transcript.model.clone(),
+         })?;
++        for part in saved.into_iter().flat_map(|s| s.parts) {
++            data.extend(line(&part)?);
++            transcript.push(part);
++        }
+         write_atomic(path, &data).map_err(|e| e.to_string())?;
+-        Ok(Self {
+-            duration,
+-            ..Self::default()
+-        })
++        Ok(transcript)
+     }
+ 
+     fn push(&mut self, part: Part) {
+@@ -192,3 +237,52 @@ fn append(path: &Path, value: &impl Serialize) -> Result<(), String> {
+         .and_then(|mut file| file.write_all(&data))
+         .map_err(|e| e.to_string())
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn transcripts_without_a_model_are_reazonspeech() {
++        assert!(same_model(None, Some("reazonspeech")));
++        assert!(!same_model(None, Some("parakeet")));
++        assert!(same_model(Some("parakeet"), Some("parakeet")));
++        assert!(!same_model(Some("parakeet"), Some("reazonspeech")));
++        assert!(same_model(None, None));
++    }
++
++    fn words(transcript: &Transcript) -> Vec<(String, f64, f64)> {
++        let tokens = transcript.main_tokens().into_iter();
++        tokens.map(|t| (t.text, t.start, t.end)).collect()
++    }
++
++    #[test]
++    fn a_transcript_in_the_old_format_is_kept() {
++        let path = std::env::temp_dir().join(format!("hoshi-transcript-{}", uuid::Uuid::new_v4()));
++        let old = serde_json::json!({
++            "through": 61.25, "duration": 3600.123456789, "model": "parakeet",
++            "tokens": [{ "text": "明", "start": 1.0, "end": 1.204 }, { "text": "日", "start": 1.204, "end": 1.5 }],
++        });
++        fs::write(&path, serde_json::to_vec_pretty(&old).unwrap()).unwrap();
++        let expected = vec![("明".to_string(), 1.0, 1.2), ("日".to_string(), 1.2, 1.5)];
++
++        let shown = Transcript::load(&path).unwrap();
++        assert_eq!((shown.through, shown.model.as_deref()), (61.25, Some("parakeet")));
++
++        // Opening it converts the file, so new parts can be appended.
++        let mut opened = Transcript::open(&path, 3600.123456789, Some("parakeet")).unwrap();
++        assert_eq!((opened.through, words(&opened)), (61.25, expected.clone()));
++        let next = [SasayakiToken { text: "だ".into(), start: 62.0, end: 62.5 }];
++        opened.append(&path, Part::new(61.25, 70.0, &next, false)).unwrap();
++        let again = Transcript::open(&path, 3600.123456789, Some("parakeet")).unwrap();
++        assert!(!again.old_format);
++        assert_eq!((again.through, words(&again).len()), (70.0, 3));
++
++        // Another model, or another audio file, starts over.
++        let other = Transcript::open(&path, 3600.123456789, Some("reazonspeech")).unwrap();
++        assert_eq!((other.through, other.model.as_deref()), (0.0, Some("reazonspeech")));
++        fs::write(&path, serde_json::to_vec_pretty(&old).unwrap()).unwrap();
++        assert_eq!(Transcript::open(&path, 1.0, Some("parakeet")).unwrap().through, 0.0);
++        fs::remove_file(&path).ok();
++    }
++}
 diff --git a/src-tauri/src/transcription/mod.rs b/src-tauri/src/transcription/mod.rs
 index be07601..b40e9ab 100644
 --- a/src-tauri/src/transcription/mod.rs
@@ -655,7 +785,7 @@ index d23b823..76c34ef 100644
              pending: VecDeque::new(),
              scheduled_through: from,
 diff --git a/src/lib/MatchDialog.svelte b/src/lib/MatchDialog.svelte
-index 0dbe8c8..849a603 100644
+index 47ac19f..87e3ca1 100644
 --- a/src/lib/MatchDialog.svelte
 +++ b/src/lib/MatchDialog.svelte
 @@ -1,7 +1,7 @@
@@ -667,16 +797,16 @@ index 0dbe8c8..849a603 100644
    import { sasayakiConfig, saveSasayakiConfig } from "./sasayakiConfig.svelte";
    import type { BookInfo, SasayakiMatchData, SasayakiPlayback } from "./types";
  
-@@ -9,7 +9,7 @@
-     | { state: "downloading"; fraction: number }
+@@ -10,7 +10,7 @@
      | { state: "transcribing"; through: number; duration: number; remaining: number | null }
+     | { state: "rechecking"; done: number; total: number; remaining: number | null }
      | { state: "aligning" };
 -  type Transcript = { through: number; duration: number };
 +  type Transcript = { through: number; duration: number; model?: string };
  
    let { onMatched }: { onMatched: () => void } = $props();
  
-@@ -28,8 +28,35 @@
+@@ -29,8 +29,35 @@
  
    const canTranscribe = $derived(transcriberStatus === "available");
    const file = $derived(useAudio ? audioFile : subtitleFile);
@@ -712,7 +842,7 @@ index 0dbe8c8..849a603 100644
        transcript !== null &&
        transcript.through > 0 &&
        !(transcript.duration > 0 && transcript.through + 1.5 >= transcript.duration),
-@@ -93,6 +120,7 @@
+@@ -94,6 +121,7 @@
            path: file,
            performance: sasayakiConfig.sasayakiTranscriptionPerformance,
            mergeShortCues,
@@ -720,7 +850,7 @@ index 0dbe8c8..849a603 100644
            onProgress,
          });
        else await invoke("sasayaki_match", { id: bookId, path: file, mergeShortCues });
-@@ -199,6 +227,32 @@
+@@ -202,6 +230,32 @@
          </div>
        {/if}
  

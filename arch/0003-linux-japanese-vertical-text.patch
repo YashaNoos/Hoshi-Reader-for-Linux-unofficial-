@@ -1,8 +1,8 @@
 diff --git a/src/lib/Reader.svelte b/src/lib/Reader.svelte
-index 221f569..7791b69 100644
+index fa43ffc..bae00b7 100644
 --- a/src/lib/Reader.svelte
 +++ b/src/lib/Reader.svelte
-@@ -1979,7 +1979,7 @@
+@@ -2024,7 +2024,7 @@
        {@const top = Math.round((frameHeight * effectivePadding(readerConfig.verticalPadding, readerConfig.maxHeight, frameHeight)) / 200)}
        {@const size = Math.max(11, Math.round(readerConfig.fontSize * 0.6))}
        {@const underButtons = macChrome && top + chromeInset / 2 - size / 2 < windowButtonsBottom}
@@ -22,7 +22,7 @@ index 71e6d8f..9e275b4 100644
 +export const isLinux = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
  export const useHttpScheme = /Windows|Android/.test(navigator.userAgent);
 diff --git a/src/lib/readerConfig.svelte.ts b/src/lib/readerConfig.svelte.ts
-index 9933c13..934428c 100644
+index d66a921..ae2ae19 100644
 --- a/src/lib/readerConfig.svelte.ts
 +++ b/src/lib/readerConfig.svelte.ts
 @@ -1,5 +1,5 @@
@@ -55,7 +55,7 @@ index 9933c13..934428c 100644
  
  export type ReaderConfig = {
    theme: ThemeName;
-@@ -149,6 +161,11 @@ if (legacy.customBackgroundColor !== undefined) {
+@@ -153,6 +165,11 @@ if (legacy.customBackgroundColor !== undefined) {
    saveReaderConfig();
  }
  
@@ -68,19 +68,19 @@ index 9933c13..934428c 100644
    if (!legacy.showCharacters) readerConfig.progressCount = "Off";
    delete legacy.showCharacters;
 diff --git a/src/reader/boot.js b/src/reader/boot.js
-index 262d521..ac783ac 100644
+index 8e9d70e..653525e 100644
 --- a/src/reader/boot.js
 +++ b/src/reader/boot.js
-@@ -124,7 +124,7 @@
+@@ -127,7 +127,7 @@
          ${columns}
          column-fill: auto !important;
          -webkit-text-size-adjust: none !important;
 -        font-family: ${fontName ? `"${fontName}", ` : ""}"Hiragino Mincho ProN", "Yu Mincho", serif !important;
 +        font-family: ${r.fontStack(fontName)} !important;
+         ${fontWeight ? `font-weight: ${fontWeight} !important;` : ""}
          ${justify ? "" : "text-align: start !important; hanging-punctuation: allow-end !important; line-break: strict !important;"}
          ${advanced ? `line-height: ${lineHeight} !important; letter-spacing: ${charSpacing / 100}em !important;` : ""}
-         padding: ${paddingY / 2}vh ${side} !important;
-@@ -132,6 +132,7 @@
+@@ -136,6 +136,7 @@
          ${overlap ? `padding-bottom: calc(${paddingY / 2}vh + ${overlap}px) !important;` : ""}
          ${fontSize ? `font-size: ${fontSize}px !important;` : ""}
        }
@@ -88,7 +88,7 @@ index 262d521..ac783ac 100644
        ${avoidBreak ? "p { break-inside: avoid !important; -webkit-column-break-inside: avoid !important; }" : ""}
        ${
          advanced
-@@ -273,6 +274,7 @@
+@@ -278,6 +279,7 @@
        }
      `;
  
@@ -97,7 +97,7 @@ index 262d521..ac783ac 100644
      spacers = [];
      r.spacer = null;
 diff --git a/src/reader/reader.js b/src/reader/reader.js
-index 5b38f72..db866b4 100644
+index 88ff092..ee353ef 100644
 --- a/src/reader/reader.js
 +++ b/src/reader/reader.js
 @@ -28,6 +28,71 @@ window.hoshiReader = {
@@ -173,10 +173,10 @@ index 5b38f72..db866b4 100644
      countChars(text) {
          return Array.from(this.normalizeText(text)).length;
 diff --git a/src/reader/scrollboot.js b/src/reader/scrollboot.js
-index 10094c2..971dfbd 100644
+index 7ed17d0..663d943 100644
 --- a/src/reader/scrollboot.js
 +++ b/src/reader/scrollboot.js
-@@ -58,7 +58,7 @@
+@@ -59,7 +59,7 @@
          const writingMode = vertical ? 'vertical-rl' : 'horizontal-tb';
          const imgWidth = `calc(${100 - paddingX}vw - 1px)`;
          const imgHeight = `${100 - paddingY}vh`;
@@ -185,7 +185,7 @@ index 10094c2..971dfbd 100644
          const furiganaLine = 'rgba(150, 150, 150, 0.75)';
  
          const contentSizeCss = vertical
-@@ -185,6 +185,7 @@
+@@ -186,6 +186,7 @@
              hoshi-html {
                  background: transparent !important;
              }
@@ -193,7 +193,7 @@ index 10094c2..971dfbd 100644
              body, hoshi-body {
                  -webkit-text-size-adjust: none !important;
                  font-family: ${fontFamily} !important;
-@@ -280,6 +281,7 @@
+@@ -282,6 +283,7 @@
                  text-underline-position: under right !important;
              }
          `;
