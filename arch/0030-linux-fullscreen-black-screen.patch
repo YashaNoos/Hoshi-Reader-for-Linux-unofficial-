@@ -1,0 +1,111 @@
+diff --git a/src-tauri/src/fullscreen_scanout.rs b/src-tauri/src/fullscreen_scanout.rs
+new file mode 100644
+index 0000000..5895a3d
+--- /dev/null
++++ b/src-tauri/src/fullscreen_scanout.rs
+@@ -0,0 +1,83 @@
++// Linux, Wayland: a fullscreen window on a display with fractional scaling could turn that
++// display black while the mouse cursor was over it (KDE Plasma, AMD GPU, second monitor).
++//
++// GTK 3 only draws at whole-number scales: on a 175% display it draws at 200% and the
++// compositor shrinks the picture. When a window covers the whole display and is opaque,
++// KWin skips drawing and gives the window's buffer straight to the display hardware
++// ("direct scanout"), which then does the shrinking. AMD hardware needs one more display
++// pipe for a cursor on top of a scaled picture. That is the likely cause, from reading the
++// sources of KWin and amdgpu: the display goes black when the cursor enters it.
++//
++// KWin only does this for a window that is opaque everywhere. So while the window is
++// fullscreen, leave one pixel out of the region GTK declares opaque: KWin then draws the
++// window itself, like any window that is not fullscreen. The pixel looks the same as
++// before, because the page still paints it opaque.
++//
++// GTK reports scale 2 for 175% and for 200%, so this also applies at 200%, where it is not
++// needed. At 100% nothing changes.
++//
++// HOSHI_FULLSCREEN_SCANOUT=1 turns this off (allows direct scanout again).
++
++use gtk::cairo::{RectangleInt, Region};
++use gtk::gdk;
++use gtk::glib::Propagation;
++use gtk::prelude::*;
++use tauri::{Runtime, WebviewWindow};
++
++/// The whole window except its top left pixel.
++fn all_but_one_pixel(width: i32, height: i32) -> Region {
++    let region = Region::create_rectangle(&RectangleInt::new(0, 0, width, height));
++    region.subtract_rectangle(&RectangleInt::new(0, 0, 1, 1)).ok();
++    region
++}
++
++pub fn install<R: Runtime>(window: &WebviewWindow<R>) {
++    if std::env::var("HOSHI_FULLSCREEN_SCANOUT").is_ok_and(|value| value == "1") {
++        return;
++    }
++    let Ok(window) = window.gtk_window() else {
++        return;
++    };
++    // On X11 the compositor does not shrink the window's picture
++    if !window.display().backend().is_wayland() {
++        return;
++    }
++    // GTK declares the whole window opaque again whenever its size or background changes,
++    // so correct it after each of these. After leaving fullscreen, GTK's own value stays.
++    window.connect_size_allocate(|window, _| trim(window));
++    window.connect_style_updated(|window| trim(window));
++    window.connect_scale_factor_notify(|window| trim(window));
++    window.connect_window_state_event(|window, _| {
++        trim(window);
++        Propagation::Proceed
++    });
++}
++
++fn trim(window: &gtk::ApplicationWindow) {
++    let Some(gdk_window) = window.window() else {
++        return;
++    };
++    if window.scale_factor() > 1 && gdk_window.state().contains(gdk::WindowState::FULLSCREEN) {
++        let region = all_but_one_pixel(window.allocated_width(), window.allocated_height());
++        gdk_window.set_opaque_region(Some(&region));
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn only_the_corner_pixel_is_left_out() {
++        let region = all_but_one_pixel(2194, 1234);
++        assert!(!region.contains_point(0, 0));
++        assert!(region.contains_point(1, 0));
++        assert!(region.contains_point(0, 1));
++        assert!(region.contains_point(2193, 1233));
++        let pixels: i32 = (0..region.num_rectangles())
++            .map(|index| region.rectangle(index))
++            .map(|part| part.width() * part.height())
++            .sum();
++        assert_eq!(pixels, 2194 * 1234 - 1);
++    }
++}
+diff --git a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
+index c449236..f82d615 100644
+--- a/src-tauri/src/lib.rs
++++ b/src-tauri/src/lib.rs
+@@ -16,6 +16,8 @@ mod css;
+ mod dict;
+ mod discord;
+ mod fonts;
++#[cfg(target_os = "linux")]
++mod fullscreen_scanout;
+ mod hachidori;
+ mod highlights;
+ mod ime;
+@@ -253,6 +255,8 @@ pub fn run() {
+             wheel_pixels::install(&_window);
+             #[cfg(target_os = "linux")]
+             close_watchdog::install(&_window);
++            #[cfg(target_os = "linux")]
++            fullscreen_scanout::install(&_window);
+             #[cfg(windows)]
+             media_controls::init(&_window).ok();
+ 

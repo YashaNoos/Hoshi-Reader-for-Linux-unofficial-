@@ -15,7 +15,7 @@ patches that make it build and run on Linux, plus the packaging to install it.
 | | |
 |---|---|
 | **Based on upstream** | v1.3.3 |
-| **Linux build revision** | 1.3.3-1 |
+| **Linux build revision** | 1.3.3-2 |
 | **Platform** | Linux x86_64 |
 | **Tested on** | Arch Linux, KDE Plasma (Wayland): package and AppImage<br>Ubuntu 26.04.1, GNOME: AppImage |
 | **License** | GPL-3.0-or-later, same as upstream |
@@ -129,12 +129,14 @@ Please read these before installing.
   0.13em below where it lays it out, so highlights drawn by the browser look shifted up.
   The lookup highlight is corrected; your colored highlights, search results and the
   Sasayaki line highlight still show the offset.
-- **Fullscreen can go black with fractional scaling and several monitors.** On KDE
+- **Fullscreen could go black with fractional scaling and several monitors.** On KDE
   Plasma, with a fractional scale (e.g. 175%) on one monitor and a second monitor at a
-  different refresh rate, a fullscreen Hoshi window can turn that screen black while the
-  mouse cursor is over it (seen on an AMD GPU). This comes from KWin and the
-  graphics driver, not from Hoshi. Using a whole-number scale (100% or 200%) on that
-  monitor avoids it.
+  different refresh rate, a fullscreen Hoshi window could turn that screen black while
+  the mouse cursor was over it (seen on an AMD GPU). The cause is in KWin and the
+  graphics driver. Since 1.3.3-2 Hoshi avoids what most likely triggers it (patch
+  `0030`), but this has not been confirmed on an affected computer yet. If it still
+  happens, please report it; a whole-number scale (100% or 200%) on that monitor
+  avoids it.
 - **A Japanese font is required.** The Arch package depends on `noto-fonts-cjk`; for
   the AppImage, install one yourself (see above). Without it, fontconfig falls back to
   a Chinese font.
@@ -173,6 +175,7 @@ Each patch in [`arch/`](arch) is one self-contained change:
 | `0027-linux-input-settings` | Settings that do not fit Linux: hides "Automatically Switch to Japanese IME", which does nothing on Linux (use your input method, or the new "Convert Romaji to Kana"), and calls the Super key "Super" instead of "Windows" in shortcuts. |
 | `0028-linux-invalid-language-tag` | Home and Statistics open with every system locale. With `C.UTF-8`, or a locale like `sr_RS@latin`, WebKitGTK reports the language as "C" or "sr-RS@latin", which are not valid language tags: Home showed "No Books" and Statistics did not open. |
 | `0029-linux-bookshelf-scroll-jump` | Jumping far down the bookshelf (End key) lands in the right place after a right-click action such as Rename. Since upstream 1.3.3 only the books near the visible ones are drawn, and WebKit lost the scroll position when the book that had the focus was removed. |
+| `0030-linux-fullscreen-black-screen` | Aims to stop the black screen in fullscreen on KDE Plasma with fractional scaling and a second monitor (see [Limitations](#limitations)). KWin hands an opaque fullscreen window straight to the graphics hardware, which most likely fails when it has to shrink the picture and show the cursor on top. Hoshi now leaves one pixel out of the area it declares opaque in fullscreen, so KWin draws the window itself; nothing looks different. Only on Wayland with a scale above 100%; `HOSHI_FULLSCREEN_SCANOUT=1` turns it off. |
 
 The compiler flags in the PKGBUILD work around newer GCC versions (15/16) breaking
 upstream's C++ dictionary engine because of missing standard `#include`s.
@@ -210,7 +213,7 @@ Components added by the Linux build:
 | **Symphonia** | Audio decoding (mp3, AAC/m4b/m4a, ALAC, FLAC, Ogg Vorbis, WAV) for transcription and duration reading. | MPL-2.0 | https://github.com/pdeljanov/Symphonia |
 | **arboard** | Clipboard access on Wayland and X11. | MIT OR Apache-2.0 | https://github.com/1Password/arboard |
 | **zbus-secret-service-keyring-store** | Stores Google Drive sign-in tokens in the desktop Secret Service (KWallet, GNOME Keyring). | MIT OR Apache-2.0 | https://github.com/open-source-cooperative/zbus-secret-service-keyring-store |
-| **gtk-rs (gtk3-rs)** | Positioning context menus relative to the app window on Wayland and noticing menus GTK closed without reporting it; rounding mouse-wheel scrolling to whole pixels; the last-resort exit after the window is closed. | MIT | https://github.com/gtk-rs/gtk3-rs |
+| **gtk-rs (gtk3-rs)** | Positioning context menus relative to the app window on Wayland and noticing menus GTK closed without reporting it; rounding mouse-wheel scrolling to whole pixels; the opaque area of the fullscreen window; the last-resort exit after the window is closed. | MIT | https://github.com/gtk-rs/gtk3-rs |
 
 [THIRD_PARTY.md](THIRD_PARTY.md) has the same list with more detail on the source code.
 The list is also shown in the app under About, Dependencies and Attribution.
